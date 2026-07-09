@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>家計診断・キャッシュフローツール</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;600;700&family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #f5f7f2;        /* 薄緑がかった白 */
+    --surface:   #ffffff;
+    --surface2:  #eef3ec;        /* 薄緑カード背景 */
+    --header:    #5c7a5a;        /* 深めのセージグリーン */
+    --accent:    #7aa876;        /* メインのグリーン */
+    --accent2:   #a8c4a5;        /* 薄いグリーン */
+    --gold:      #b5924c;        /* アンバーゴールド */
+    --beige:     #f2ede4;        /* ベージュ */
+    --beige2:    #e8e0d2;        /* 濃いめベージュ */
+    --ink:       #2d3a2d;        /* 濃いグリーン黒 */
+    --muted:     #7a8c78;
+    --border:    #d0dace;
+    --danger:    #c0604a;
+    --warning:   #c9871e;
+    --success:   #4a8c6a;
+    --white:     #ffffff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  /* ─── HEADER ─── */
+  header {
+    background: var(--header);
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 16px rgba(60,80,60,0.18);
+  }
+  .header-inner {
+    max-width: 1280px; margin: 0 auto;
+    padding: 14px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .logo {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 1.2rem; color: #fff; letter-spacing: 0.12em;
+  }
+  .logo em { color: #d4e8c2; font-style: normal; }
+  .logo small { font-size: 0.58rem; opacity: 0.55; margin-left: 10px; }
+  .tab-nav { display: flex; gap: 3px; flex-wrap: wrap; }
+  .tab-btn {
+    background: transparent; border: none;
+    color: rgba(255,255,255,0.6);
+    padding: 8px 16px;
+    font-family: 'Noto Sans JP', sans-serif; font-size: 0.82rem;
+    cursor: pointer; border-radius: 6px; transition: all 0.2s;
+    letter-spacing: 0.04em;
+  }
+  .tab-btn:hover { background: rgba(255,255,255,0.12); color: #fff; }
+  .tab-btn.active {
+    background: rgba(255,255,255,0.18); color: #fff;
+    border-bottom: 2px solid #d4e8c2;
+  }
+
+  /* ─── LAYOUT ─── */
+  .container { max-width: 1280px; margin: 0 auto; padding: 28px 32px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ─── CARDS ─── */
+  .card {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 26px 28px;
+    box-shadow: 0 2px 10px rgba(60,80,60,0.07);
+    border: 1px solid var(--border);
+    margin-bottom: 22px;
+  }
+  .card-green {
+    background: var(--surface2);
+    border-color: var(--accent2);
+  }
+  .card-beige {
+    background: var(--beige);
+    border-color: var(--beige2);
+  }
+  .card-title {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 1.02rem; font-weight: 600; color: var(--ink);
+    margin-bottom: 18px; padding-bottom: 11px;
+    border-bottom: 2px solid var(--surface2);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .card-title::before {
+    content: ''; width: 4px; height: 18px;
+    background: var(--accent); border-radius: 2px; flex-shrink: 0;
+  }
+  .card-title.gold-bar::before { background: var(--gold); }
+
+  /* ─── GRID ─── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; }
+
+  /* ─── INPUTS ─── */
+  .form-group { margin-bottom: 14px; }
+  label {
+    display: block; font-size: 0.76rem; font-weight: 500;
+    color: var(--muted); margin-bottom: 5px;
+    letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  input[type="number"], input[type="text"], select {
+    width: 100%; padding: 9px 13px;
+    border: 1.5px solid var(--border); border-radius: 8px;
+    font-family: 'Noto Sans JP', sans-serif; font-size: 0.9rem;
+    color: var(--ink); background: var(--bg);
+    transition: border-color 0.2s, box-shadow 0.2s; appearance: none;
+  }
+  input:focus, select:focus {
+    outline: none; border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(122,168,118,0.2);
+    background: var(--white);
+  }
+  .input-unit { position: relative; display: flex; align-items: center; }
+  .input-unit input { padding-right: 42px; }
+  .unit-label {
+    position: absolute; right: 11px;
+    font-size: 0.78rem; color: var(--muted); pointer-events: none;
+  }
+
+  /* ─── EXPENSE TABLE ─── */
+  .expense-table { width: 100%; border-collapse: collapse; }
+  .expense-table th {
+    background: var(--header); color: #fff;
+    padding: 9px 13px; font-size: 0.76rem; font-weight: 500;
+    text-align: left; letter-spacing: 0.05em;
+  }
+  .expense-table th:first-child { border-radius: 8px 0 0 0; }
+  .expense-table th:last-child { border-radius: 0 8px 0 0; }
+  .expense-table td {
+    padding: 7px 13px; border-bottom: 1px solid var(--border);
+    font-size: 0.87rem; vertical-align: middle;
+  }
+  .expense-table tr:last-child td { border-bottom: none; }
+  .expense-table tr:hover td { background: rgba(122,168,118,0.06); }
+  .expense-table td input[type="number"] {
+    padding: 5px 34px 5px 9px; font-size: 0.87rem;
+    border-radius: 6px; background: var(--bg);
+  }
+  .tax-row td { background: var(--beige) !important; color: var(--muted); font-style: italic; }
+
+  /* ─── SUMMARY TILES ─── */
+  .s-tile {
+    border-radius: 12px; padding: 18px; text-align: center;
+    border: 1px solid transparent;
+  }
+  .s-tile-green { background: var(--surface2); border-color: var(--accent2); }
+  .s-tile-beige { background: var(--beige); border-color: var(--beige2); }
+  .s-tile-accent { background: var(--accent); color: #fff; }
+  .s-tile-gold   { background: var(--gold);   color: #fff; }
+  .s-tile-danger { background: var(--danger);  color: #fff; }
+  .tile-label { font-size: 0.7rem; opacity: 0.75; letter-spacing: 0.08em; margin-bottom: 7px; text-transform: uppercase; }
+  .tile-value { font-family: 'Noto Serif JP', serif; font-size: 1.5rem; font-weight: 700; }
+  .tile-sub { font-size: 0.72rem; opacity: 0.7; margin-top: 4px; }
+
+  /* ─── BUTTONS ─── */
+  .btn {
+    padding: 10px 24px; border: none; border-radius: 8px;
+    font-family: 'Noto Sans JP', sans-serif; font-size: 0.86rem; font-weight: 500;
+    cursor: pointer; transition: all 0.18s; letter-spacing: 0.04em;
+  }
+  .btn-primary { background: var(--header); color: #fff; }
+  .btn-primary:hover { background: #4a6648; transform: translateY(-1px); box-shadow: 0 4px 10px rgba(60,80,60,0.25); }
+  .btn-green { background: var(--accent); color: #fff; }
+  .btn-green:hover { background: #5f9460; transform: translateY(-1px); }
+  .btn-gold { background: var(--gold); color: #fff; }
+  .btn-gold:hover { background: #9a7a38; transform: translateY(-1px); }
+  .btn-outline { background: transparent; color: var(--header); border: 1.5px solid var(--accent); }
+  .btn-outline:hover { background: var(--accent); color: #fff; }
+  .btn-sm { padding: 6px 14px; font-size: 0.78rem; }
+
+  /* ─── TAX TABLE ─── */
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table th {
+    background: var(--surface2); padding: 9px 13px;
+    font-size: 0.76rem; font-weight: 600; text-align: left;
+    color: var(--ink); border-bottom: 2px solid var(--border);
+  }
+  .data-table td { padding: 8px 13px; border-bottom: 1px solid var(--border); font-size: 0.84rem; }
+  .data-table tr.hl td { background: rgba(181,146,76,0.12); font-weight: 600; color: var(--gold); }
+  .data-table tr:hover td { background: rgba(122,168,118,0.06); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* ─── SLIDERS ─── */
+  .slider-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .slider-label { width: 130px; font-size: 0.83rem; flex-shrink: 0; color: var(--ink); }
+  input[type="range"] {
+    flex: 1; -webkit-appearance: none;
+    height: 5px; border-radius: 3px;
+    background: var(--beige2); outline: none; cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 17px; height: 17px;
+    border-radius: 50%; background: var(--accent);
+    cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  }
+  .slider-val { width: 52px; text-align: right; font-weight: 600; font-size: 0.88rem; color: var(--header); }
+  .slider-amt-input {
+    width: 110px; padding: 5px 10px;
+    border: 1.5px solid var(--border); border-radius: 6px;
+    font-size: 0.84rem; text-align: right; background: var(--bg);
+    color: var(--ink); font-family: 'Noto Sans JP', sans-serif;
+  }
+  .slider-amt-input:focus { outline: none; border-color: var(--accent); background: #fff; }
+
+  /* ─── CHARTS ─── */
+  .chart-wrapper { position: relative; height: 320px; }
+  .chart-wrapper-lg { position: relative; height: 400px; }
+
+  /* ─── NOTICES ─── */
+  .notice { padding: 11px 15px; border-radius: 8px; font-size: 0.81rem; line-height: 1.65; margin-top: 10px; }
+  .notice-info { background: #eaf3e8; border-left: 3px solid var(--accent); color: #2a4a28; }
+  .notice-warn { background: #fdf6e8; border-left: 3px solid var(--gold); color: #5a3e00; }
+  .notice-danger { background: #fdf0ed; border-left: 3px solid var(--danger); color: #6a2a1a; }
+
+  /* ─── WASTE ─── */
+  .waste-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 11px 14px; border-radius: 8px; margin-bottom: 7px;
+    border-left: 3px solid transparent;
+  }
+  .wi-high { border-left-color: var(--danger); background: #fdf0ed; }
+  .wi-mid  { border-left-color: var(--warning); background: #fdf6e8; }
+  .wi-ok   { border-left-color: var(--success); background: #eaf3e8; }
+  .waste-pct.high { color: var(--danger); font-weight: 700; font-size: 1rem; }
+  .waste-pct.mid  { color: var(--warning); font-weight: 700; font-size: 1rem; }
+  .waste-pct.ok   { color: var(--success); font-weight: 700; font-size: 1rem; }
+
+  /* ─── PROGRESS ─── */
+  .progress-bar { height: 7px; background: var(--beige2); border-radius: 4px; overflow: hidden; margin-top: 7px; }
+  .progress-fill { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+
+  /* ─── CF PHASE BADGE ─── */
+  .phase-badge {
+    display: inline-block; padding: 3px 12px; border-radius: 20px;
+    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em;
+  }
+  .phase-work   { background: #e0eedf; color: #2a5a28; }
+  .phase-retire { background: #fdf6e8; color: #7a4e00; }
+
+  @media print {
+    header { position: relative; }
+    .tab-btn { display: none; }
+    .tab-panel { display: block !important; page-break-before: always; }
+    .tab-panel:first-of-type { page-break-before: avoid; }
+    .btn { display: none; }
+  }
+  @media (max-width: 820px) {
+    .grid-2,.grid-3,.grid-4 { grid-template-columns: 1fr; }
+    .container { padding: 16px; }
+    .header-inner { flex-direction: column; gap: 10px; }
+    .tab-nav { flex-wrap: wrap; justify-content: center; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">家計<em>診断</em>ツール<small>FP相談サポート</small></div>
+    <nav class="tab-nav">
+      <button class="tab-btn active"  onclick="showTab('profile',this)">① 基本情報</button>
+      <button class="tab-btn"         onclick="showTab('expenses',this)">② 生活費入力</button>
+      <button class="tab-btn"         onclick="showTab('tax',this)">③ 税・社保</button>
+      <button class="tab-btn"         onclick="showTab('savings',this)">④ 貯蓄・投資</button>
+      <button class="tab-btn"         onclick="showTab('waste',this)">⑤ 家計診断</button>
+      <button class="tab-btn"         onclick="showTab('cashflow',this)">⑥ 生涯CF</button>
+    </nav>
+  </div>
+</header>
+
+<div class="container">
+
+<!-- ══════════════════════════════════════
+     TAB 1: 基本情報
+══════════════════════════════════════ -->
+<div id="tab-profile" class="tab-panel active">
+  <div class="grid-2">
+    <div>
+      <div class="card">
+        <div class="card-title">顧客基本情報</div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>年齢</label>
+            <div class="input-unit">
+              <input type="number" id="clientAge" value="35" min="18" max="80" oninput="updateAll()">
+              <span class="unit-label">歳</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>性別</label>
+            <select id="clientGender" onchange="updateAll()">
+              <option value="m">男性</option><option value="f">女性</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>家族構成</label>
+            <select id="familyType" onchange="updateAll()">
+              <option value="single">独身</option>
+              <option value="couple">夫婦のみ</option>
+              <option value="family1">夫婦＋子1人</option>
+              <option value="family2">夫婦＋子2人</option>
+              <option value="family3">夫婦＋子3人以上</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>居住地域</label>
+            <select id="region" onchange="updateAll()">
+              <option value="tokyo">東京・首都圏</option>
+              <option value="osaka">大阪・近畿</option>
+              <option value="nagoya">名古屋・東海</option>
+              <option value="other">その他地方</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>雇用形態</label>
+            <select id="empType" onchange="updateAll()">
+              <option value="seiki">正社員</option>
+              <option value="part">パート・アルバイト</option>
+              <option value="jigyou">自営業・フリーランス</option>
+              <option value="mukyuu">無職・求職中</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">働き方・将来設定</div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>勤務開始年齢</label>
+            <div class="input-unit">
+              <input type="number" id="workStart" value="22" min="15" max="70" oninput="updateAll()">
+              <span class="unit-label">歳</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>定年・引退年齢</label>
+            <div class="input-unit">
+              <input type="number" id="retireAge" value="65" min="50" max="80" oninput="updateAll()">
+              <span class="unit-label">歳</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>想定寿命（平均寿命目安）</label>
+            <div class="input-unit">
+              <input type="number" id="lifespan" value="85" min="60" max="110" oninput="updateAll()">
+              <span class="unit-label">歳</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>年金受給開始年齢</label>
+            <div class="input-unit">
+              <input type="number" id="pensionStart" value="65" min="60" max="75" oninput="updateAll()">
+              <span class="unit-label">歳</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>1日の労働時間</label>
+            <div class="input-unit">
+              <input type="number" id="hoursPerDay" value="8" min="1" max="16" step="0.5" oninput="updateAll()">
+              <span class="unit-label">時間</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>月間稼働日数</label>
+            <div class="input-unit">
+              <input type="number" id="daysPerMonth" value="22" min="1" max="31" oninput="updateAll()">
+              <span class="unit-label">日</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>給与上昇率（年率）</label>
+            <div class="input-unit">
+              <input type="number" id="salaryGrowth" value="2.0" min="0" max="20" step="0.1" oninput="updateAll()">
+              <span class="unit-label">%</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>物価上昇率（年率）</label>
+            <div class="input-unit">
+              <input type="number" id="inflation" value="2.0" min="0" max="10" step="0.1" oninput="updateAll()">
+              <span class="unit-label">%</span>
+            </div>
+          </div>
+        </div>
+        <div class="notice notice-info">
+          想定寿命は男性平均約81歳・女性平均約87歳（厚生労働省2023年簡易生命表）を参考に設定してください。年金受給は繰下げ受給で75歳まで選択可能です。
+        </div>
+      </div>
+
+      <div class="card card-beige">
+        <div class="card-title gold-bar">必要時給プレビュー</div>
+        <div class="grid-2">
+          <div class="s-tile s-tile-gold">
+            <div class="tile-label">額面ベース必要時給</div>
+            <div class="tile-value" id="t-hourly-gross-mini">—</div>
+          </div>
+          <div class="s-tile s-tile-beige">
+            <div class="tile-label">月間総労働時間</div>
+            <div class="tile-value" id="t-monthly-hours-mini" style="color:var(--gold)">0h</div>
+          </div>
+        </div>
+        <div class="notice notice-info" id="hourlyMiniNote" style="margin-top:12px;">
+          ここで設定した労働時間・稼働日数は、<strong>②生活費</strong>タブの必要額面月収と連動して「必要時給」を算出します。生活費を入力すると金額が表示されます。
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card card-green">
+        <div class="card-title">年齢別平均値（参考データ）</div>
+        <p style="font-size:0.82rem;color:var(--muted);margin-bottom:12px;line-height:1.7;">
+          総務省「家計調査」より <strong id="refAge">35</strong>歳（<span id="refAgeGroup">30代</span>）の平均値。「生活費入力」タブで「平均値を反映」ボタンを押すと自動入力されます。
+        </p>
+        <table class="data-table">
+          <thead><tr><th>費目</th><th class="num">月額目安</th></tr></thead>
+          <tbody id="avgTable"></tbody>
+        </table>
+        <div class="notice notice-warn">
+          ※家計調査（2人以上世帯）を参考にした目安値です。単身・地域・家族構成により大きく異なります。
+        </div>
+      </div>
+
+      <div class="card card-beige">
+        <div class="card-title gold-bar">年金設定</div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>月間年金受給額（目安）</label>
+            <div class="input-unit">
+              <input type="number" id="pensionAmount" value="150000" step="5000" min="0" oninput="updateAll()">
+              <span class="unit-label">円</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>退職金（一時金）</label>
+            <div class="input-unit">
+              <input type="number" id="severance" value="0" step="100000" min="0" oninput="updateAll()">
+              <span class="unit-label">円</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>老後の月間生活費（現在比）</label>
+            <div class="input-unit">
+              <input type="number" id="retireLivingRatio" value="80" min="30" max="150" oninput="updateAll()">
+              <span class="unit-label">%</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>現在の金融資産</label>
+            <div class="input-unit">
+              <input type="number" id="currentAssets" value="0" step="100000" min="0" oninput="updateAll()">
+              <span class="unit-label">円</span>
+            </div>
+          </div>
+        </div>
+        <div class="notice notice-info">
+          年金額の目安：厚生年金加入（40年）で夫婦世帯 約22万円/月、単身 約14万円/月（2024年度水準）。ねんきんネットで個別確認を推奨します。
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     TAB 2: 生活費入力
+══════════════════════════════════════ -->
+<div id="tab-expenses" class="tab-panel">
+
+  <!-- 診断サマリー（①から移動） -->
+  <div class="card card-green" style="margin-bottom:22px;">
+    <div class="card-title">診断サマリー</div>
+    <div class="grid-4" id="summaryTiles" style="margin-bottom:0;"></div>
+  </div>
+
+  <div class="card" style="margin-bottom:14px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+      <div class="card-title" style="margin:0;border:none;padding:0;">生活費内訳入力</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-outline btn-sm" onclick="loadAverages()">📊 平均値を反映</button>
+        <button class="btn btn-outline btn-sm" onclick="clearExpenses()">🗑 全クリア</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">固定費</div>
+      <table class="expense-table">
+        <thead><tr><th style="width:32px">No</th><th>費目</th><th style="width:150px">月額</th></tr></thead>
+        <tbody id="fixedExpTable"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">変動費</div>
+      <table class="expense-table">
+        <thead><tr><th style="width:32px">No</th><th>費目</th><th style="width:150px">月額</th></tr></thead>
+        <tbody id="varExpTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid-4">
+    <div class="s-tile s-tile-green">
+      <div class="tile-label">固定費 合計</div>
+      <div class="tile-value" id="t-fixed" style="color:var(--header)">¥0</div>
+    </div>
+    <div class="s-tile s-tile-beige">
+      <div class="tile-label">変動費 合計</div>
+      <div class="tile-value" id="t-variable" style="color:var(--gold)">¥0</div>
+    </div>
+    <div class="s-tile s-tile-accent">
+      <div class="tile-label">必要手取り月収（生活費）</div>
+      <div class="tile-value" id="t-total">¥0</div>
+      <div class="tile-sub">税・社保は含まず</div>
+    </div>
+    <div class="s-tile s-tile-gold">
+      <div class="tile-label">必要額面月収</div>
+      <div class="tile-value" id="t-gross">¥0</div>
+      <div class="tile-sub" id="t-gross-note">税・社保 別途</div>
+    </div>
+  </div>
+
+  <div class="card card-green" style="margin-top:22px;" id="hourlyCard">
+    <div class="card-title gold-bar" id="hourlyTitle">必要時給（時間あたりに稼ぐべき額）</div>
+    <div class="grid-3">
+      <div class="s-tile s-tile-gold">
+        <div class="tile-label" id="hourlyMainLabel">額面ベース必要時給</div>
+        <div class="tile-value" id="t-hourly-gross">—</div>
+        <div class="tile-sub">税・社保を含む額面</div>
+      </div>
+      <div class="s-tile s-tile-green">
+        <div class="tile-label">手取りベース必要時給</div>
+        <div class="tile-value" id="t-hourly-net" style="color:var(--header)">—</div>
+        <div class="tile-sub">生活費を直接まかなう額</div>
+      </div>
+      <div class="s-tile s-tile-beige">
+        <div class="tile-label">月間総労働時間</div>
+        <div class="tile-value" id="t-monthly-hours" style="color:var(--gold)">0h</div>
+        <div class="tile-sub" id="t-hours-detail">— 時間 × — 日</div>
+      </div>
+    </div>
+    <div class="notice notice-info" id="hourlyNote" style="margin-top:14px;"></div>
+  </div>
+
+  <div class="notice notice-info" style="margin-top:14px;">
+    💡 <strong>計算の考え方：</strong>ここで入力する生活費は「手取りから支払うもの」です。税金・社会保険料は額面から天引きされるため生活費に含めません。必要額面月収は「生活費 ÷ 手取り率75%」で概算しています。正確な税・社保額は <strong>③税・社保タブ</strong> でご確認ください。
+  </div>
+
+  <div class="card" style="margin-top:22px;">
+    <div class="card-title">費目別構成比</div>
+    <div class="chart-wrapper"><canvas id="expensePie"></canvas></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     TAB 3: 税・社保
+══════════════════════════════════════ -->
+<div id="tab-tax" class="tab-panel">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">税金・社会保険の試算</div>
+      <div class="form-group">
+        <label>試算する年収（額面）</label>
+        <div class="input-unit">
+          <input type="number" id="taxIncome" value="4000000" step="100000" min="1000000" max="30000000" oninput="calcTax()">
+          <span class="unit-label">円</span>
+        </div>
+      </div>
+      <div class="notice notice-info" style="margin-bottom:14px;">
+        生活費から逆算した必要年収：<strong id="taxNeeded">—</strong>
+      </div>
+      <button class="btn btn-green btn-sm" style="margin-bottom:16px;" onclick="useNeededIncome()">← 必要年収を自動入力</button>
+      <table class="data-table" id="taxBreakTable"></table>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-title">年収別 税負担一覧</div>
+        <table class="data-table" id="taxScaleTable"></table>
+        <div class="notice notice-warn" style="margin-top:10px;">
+          ※所得税は給与所得控除後の課税所得に超過累進税率を適用。住民税は一律10%（均等割除く）。社会保険料は年収の約15%を目安として計算しています。扶養控除・各種控除等により実際は異なります。
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">可処分所得の内訳</div>
+        <div class="chart-wrapper"><canvas id="taxPie"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     TAB 4: 貯蓄・投資
+══════════════════════════════════════ -->
+<div id="tab-savings" class="tab-panel">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">余剰資金の配分設定</div>
+      <div class="form-group">
+        <label>現在の手取り月収（実績）</label>
+        <div class="input-unit">
+          <input type="number" id="actualTakeHome" value="280000" step="10000" oninput="updateSavings()">
+          <span class="unit-label">円</span>
+        </div>
+      </div>
+      <div id="surplusInfo" style="padding:14px;background:var(--surface2);border-radius:10px;margin:14px 0;text-align:center;border:1px solid var(--accent2);">
+        <div style="font-size:0.75rem;color:var(--muted);margin-bottom:4px;">月間余剰（手取り − 生活費）</div>
+        <div style="font-size:1.75rem;font-weight:700;font-family:'Noto Serif JP',serif;" id="surplusAmt">¥58,000</div>
+      </div>
+      <p style="font-size:0.83rem;color:var(--muted);margin-bottom:14px;">スライダーまたは金額を直接入力して振り分けを設定してください：</p>
+
+      <div id="sliderWarning" class="notice notice-danger" style="display:none;margin-bottom:10px;">⚠️ 配分合計が100%を超えています。調整してください。</div>
+
+      <!-- 各スライダー行 -->
+      <div class="slider-row">
+        <span class="slider-label">緊急予備金</span>
+        <input type="range" id="sl-emergency" min="0" max="100" value="20" oninput="sliderToAmt('emergency')">
+        <span class="slider-val" id="sv-emergency">20%</span>
+        <input type="number" class="slider-amt-input" id="sa-emergency" value="0" min="0" step="1000" oninput="amtToSlider('emergency')">
+      </div>
+      <div class="slider-row">
+        <span class="slider-label">定期貯蓄</span>
+        <input type="range" id="sl-saving" min="0" max="100" value="30" oninput="sliderToAmt('saving')">
+        <span class="slider-val" id="sv-saving">30%</span>
+        <input type="number" class="slider-amt-input" id="sa-saving" value="0" min="0" step="1000" oninput="amtToSlider('saving')">
+      </div>
+      <div class="slider-row">
+        <span class="slider-label">NISA・投資信託</span>
+        <input type="range" id="sl-nisa" min="0" max="100" value="30" oninput="sliderToAmt('nisa')">
+        <span class="slider-val" id="sv-nisa">30%</span>
+        <input type="number" class="slider-amt-input" id="sa-nisa" value="0" min="0" step="1000" oninput="amtToSlider('nisa')">
+      </div>
+      <div class="slider-row">
+        <span class="slider-label">iDeCo</span>
+        <input type="range" id="sl-ideco" min="0" max="100" value="20" oninput="sliderToAmt('ideco')">
+        <span class="slider-val" id="sv-ideco">20%</span>
+        <input type="number" class="slider-amt-input" id="sa-ideco" value="0" min="0" step="1000" oninput="amtToSlider('ideco')">
+      </div>
+      <div style="margin-top:8px;padding:10px 14px;background:var(--beige);border-radius:8px;font-size:0.82rem;color:var(--muted);">
+        ※金額欄に直接入力すると、スライダーが自動調整されます
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="card-title">配分シミュレーション結果</div>
+        <div class="grid-2" id="savingsTiles" style="margin-bottom:18px;"></div>
+        <div class="chart-wrapper"><canvas id="savingsPie"></canvas></div>
+      </div>
+      <div class="card card-beige">
+        <div class="card-title gold-bar">投資シミュレーション（複利）</div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>想定利回り（年率）</label>
+            <div class="input-unit">
+              <input type="number" id="investReturn" value="5.0" step="0.5" min="0" max="20" oninput="updateInvestChart()">
+              <span class="unit-label">%</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>積立期間</label>
+            <div class="input-unit">
+              <input type="number" id="investYears" value="30" min="1" max="50" oninput="updateInvestChart()">
+              <span class="unit-label">年</span>
+            </div>
+          </div>
+        </div>
+        <div class="chart-wrapper"><canvas id="investChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     TAB 5: 家計診断
+══════════════════════════════════════ -->
+<div id="tab-waste" class="tab-panel">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">支出バランス診断</div>
+      <p style="font-size:0.82rem;color:var(--muted);margin-bottom:14px;line-height:1.7;">
+        総務省「家計調査」の年齢別平均と比較し、見直しポイントをご提案します。
+      </p>
+      <div id="wasteList"></div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-title">固定費・変動費 比率</div>
+        <div class="chart-wrapper"><canvas id="fvChart"></canvas></div>
+        <div id="fvComment" style="margin-top:10px;font-size:0.84rem;line-height:1.7;color:var(--muted);"></div>
+      </div>
+      <div class="card card-green">
+        <div class="card-title">月間収支シミュレーション</div>
+        <div id="cashflowSummary"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     TAB 6: 生涯CF
+══════════════════════════════════════ -->
+<div id="tab-cashflow" class="tab-panel">
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:20px;">
+      <div class="card-title" style="margin:0;border:none;padding:0;">生涯キャッシュフロー試算</div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <span class="phase-badge phase-work">就労期</span>
+        <span class="phase-badge phase-retire">老後期（年金受給）</span>
+        <button class="btn btn-outline btn-sm" onclick="window.print()">🖨 印刷・PDF出力</button>
+      </div>
+    </div>
+    <div class="grid-4" id="cfTiles" style="margin-bottom:22px;"></div>
+    <div class="chart-wrapper-lg"><canvas id="cfChart"></canvas></div>
+    <div id="cfWarning" style="margin-top:12px;"></div>
+  </div>
+
+  <div class="card card-beige">
+    <div class="card-title gold-bar">老後収支シミュレーション詳細</div>
+    <div class="grid-4" id="retireTiles" style="margin-bottom:18px;"></div>
+    <div class="chart-wrapper"><canvas id="retireChart"></canvas></div>
+  </div>
+
+  <!-- ═══════════ 結果からの次の一歩（出口の案内） ═══════════ -->
+  <div class="card card-beige">
+    <div class="card-title gold-bar">この結果から、次の一歩へ</div>
+
+    <p style="font-size:0.92rem; line-height:1.9; color:var(--ink); margin-bottom:6px;">
+      ここまで入力いただき、おつかれさまでした。表示された数字は、あくまで入力値からの概算です。
+      本当に大切なのは「<strong>この先、何から手をつけるか</strong>」——ここは同じ結果でも、ご家庭ごとに変わってきます。
+    </p>
+    <p style="font-size:0.92rem; line-height:1.9; color:var(--muted); margin-bottom:22px;">
+      もしよろしければ、その一歩のお手伝いをさせてください。ご都合に合わせて、2つの入口をご用意しています。
+    </p>
+
+    <!-- Door 1: 有料メール読み解き（本命） -->
+    <div class="card card-green" style="margin-bottom:16px;">
+      <div style="font-family:'Noto Serif JP',serif; font-size:1.02rem; color:var(--header); margin-bottom:8px;">
+        ① 結果の読み解き（メール・2,000円）
+      </div>
+      <p style="font-size:0.88rem; line-height:1.85; margin-bottom:10px;">
+        上の「🖨 印刷・PDF出力」で診断結果を保存し、メールでお送りください。
+        <strong>あなたの結果</strong>を代表・山本が拝見し、「まず取り組むべき優先順位」を3点、
+        手を抜かず具体的なコメントにしてメールでお返しします。
+        独立系FPとして、<strong>金融商品の売り込みは一切いたしません</strong>のでご安心ください。
+      </p>
+      <div class="notice notice-info" style="margin-bottom:14px;">
+        さらに詳しくご相談されたい場合は、この2,000円を対面相談の料金から差し引きます。
+        （＝読み解き料が、実質無料になります）
+      </div>
+      <a class="btn btn-primary" href="https://forms.gle/79VX922uGWvyqnBAA" target="_blank" rel="noopener">結果を送って読み解きを依頼する</a>
+      <p style="font-size:0.76rem; color:var(--muted); margin-top:10px;">
+        申込フォームに診断結果のPDFを添えてお送りください。2〜3営業日を目安に、結果へのコメントとお支払い方法をメールでお返しします。
+      </p>
+    </div>
+
+    <!-- Door 2: 無料メルマガ（今すぐ払わない人向け） -->
+    <div class="card" style="margin-bottom:0;">
+      <div style="font-family:'Noto Serif JP',serif; font-size:1.02rem; color:var(--header); margin-bottom:8px;">
+        ② まずは情報だけ受け取りたい方へ（無料）
+      </div>
+      <p style="font-size:0.88rem; line-height:1.85; margin-bottom:14px;">
+        無料メルマガで、家計や制度の「知っておくと得する話」を、専門用語を使わずお届けしています。
+        その後いかがですか、という気持ちで、ゆるやかにお付き合いいただければ幸いです。
+      </p>
+      <a class="btn btn-outline" href="https://bit.ly/4wD5zbj" target="_blank" rel="noopener">メルマガに登録する</a>
+    </div>
+
+    <p style="font-size:0.8rem; color:var(--muted); margin-top:18px; text-align:center;">
+      FP事務所 あなたの家計のパートナー ／ 代表　山本 亮（CFP・FP1級・J-FLEC認定アドバイザー）
+    </p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">年次キャッシュフロー表</div>
+    <div style="overflow-x:auto;">
+      <table class="data-table" id="cfTable" style="min-width:800px;"></table>
+    </div>
+    <div class="notice notice-warn" style="margin-top:12px;">
+      ※本試算は入力値をもとにした概算シミュレーションです。実際の税制・社会保険料率の変更、個別の控除・手当等は考慮されていません。詳細は専門家（FP・税理士）にご相談ください。
+    </div>
+  </div>
+
+</div>
+
+</div><!-- /container -->
+
+<script>
+/* ═════════════════════════════════════
+   DATA
+═════════════════════════════════════ */
+// 税金・社会保険費は生活費から除外（税・社保タブで別途計算）
+const EXPENSES_DEF = [
+  ['fixed','①','住居費',40000,'家賃・地代、ローン返済、管理費、地震・火災保険など',false],
+  ['fixed','②','水道・光熱費',16000,'電気代、ガス・灯油代、水道代など',false],
+  ['fixed','③','通信費',8000,'携帯電話、インターネット、放送視聴料など',false],
+  ['fixed','④','自動車関連費',0,'自動車ローン、ガソリン、駐車場、車検など',false],
+  ['fixed','⑤','保険料',0,'生命保険、医療保険、その他保険など',false],
+  ['fixed','⑥','教育費',0,'書籍、習いごと、学費、塾など',false],
+  ['var','⑦','食費',30000,'食料品、外食など',false],
+  ['var','⑧','日用品費',5000,'日用品、おこづかい、ペット、子育てなど',false],
+  ['var','⑨','衣服・美容費',5000,'衣服、クリーニング、美容院、化粧品など',false],
+  ['var','⑩','健康・医療費',0,'フィットネス、ボディケア、医療費など',false],
+  ['var','⑪','交際費',50000,'飲み会、冠婚葬祭、プレゼントなど',false],
+  ['var','⑫','交通費',12000,'通勤費、電車・バス・タクシーなど',false],
+  ['var','⑬','雑費',20000,'上記に分類できない諸々の出費',false],
+];
+
+const AGE_AVERAGES = {
+  '20代':{住居費:61000,水道光熱費:8000,通信費:11000,自動車関連費:10000,保険料:8000,食費:42000,日用品費:6000,衣服美容費:12000,健康医療費:4000,交際費:10000,交通費:12000,雑費:8000},
+  '30代':{住居費:68000,水道光熱費:10000,通信費:10000,自動車関連費:12000,保険料:15000,食費:56000,日用品費:10000,衣服美容費:12000,健康医療費:6000,交際費:12000,交通費:14000,雑費:10000},
+  '40代':{住居費:62000,水道光熱費:12000,通信費:10000,自動車関連費:14000,保険料:18000,食費:62000,日用品費:12000,衣服美容費:11000,健康医療費:8000,交際費:14000,交通費:14000,雑費:12000},
+  '50代':{住居費:48000,水道光熱費:13000,通信費:9000,自動車関連費:12000,保険料:20000,食費:64000,日用品費:12000,衣服美容費:10000,健康医療費:11000,交際費:14000,交通費:13000,雑費:12000},
+  '60代':{住居費:38000,水道光熱費:14000,通信費:8000,自動車関連費:8000,保険料:18000,食費:58000,日用品費:11000,衣服美容費:8000,健康医療費:14000,交際費:12000,交通費:10000,雑費:11000},
+};
+
+function getAgeGroup(age){
+  if(age<30)return '20代'; if(age<40)return '30代';
+  if(age<50)return '40代'; if(age<60)return '50代'; return '60代';
+}
+
+let pieChart=null,taxPieChart=null,savingsPieChart=null,fvChart=null,investChart=null,cfChart=null,retireChart=null;
+
+/* ═════════════════════════════════════
+   INIT
+═════════════════════════════════════ */
+function init(){
+  buildExpenseTables();
+  updateAll();
+}
+
+function buildExpenseTables(){
+  const fixedTbody=document.getElementById('fixedExpTable');
+  const varTbody=document.getElementById('varExpTable');
+  fixedTbody.innerHTML=''; varTbody.innerHTML='';
+  EXPENSES_DEF.forEach((e,i)=>{
+    const locked=e[5]==='locked';
+    const row=`<tr class="${locked?'tax-row':''}">
+      <td style="color:var(--muted);font-size:0.78rem;">${e[1]}</td>
+      <td>
+        <div style="font-weight:500;font-size:0.87rem;">${e[2]}</div>
+        <div style="font-size:0.7rem;color:var(--muted);margin-top:2px;">${e[4]}</div>
+      </td>
+      <td>
+        ${locked
+          ? `<div id="exp_${i}_disp" style="padding:6px 10px;font-size:0.87rem;color:var(--muted);font-style:italic;">税・社保タブで計算</div><input type="hidden" id="exp_${i}" value="0">`
+          : `<div class="input-unit"><input type="number" id="exp_${i}" value="${e[3]}" min="0" step="1000" oninput="updateAll()"><span class="unit-label">円</span></div>`
+        }
+      </td>
+    </tr>`;
+    if(e[0]==='fixed') fixedTbody.innerHTML+=row;
+    else varTbody.innerHTML+=row;
+  });
+}
+
+/* ═════════════════════════════════════
+   MAIN UPDATE
+═════════════════════════════════════ */
+function updateAll(){
+  const age=+document.getElementById('clientAge').value||35;
+  const workStart=+document.getElementById('workStart').value||22;
+  const retireAge=+document.getElementById('retireAge').value||65;
+  const hoursPerDay=+document.getElementById('hoursPerDay').value||8;
+  const daysPerMonth=+document.getElementById('daysPerMonth').value||22;
+
+  let fixedTotal=0,varTotal=0;
+  const expValues=EXPENSES_DEF.map((e,i)=>{
+    const v=+document.getElementById(`exp_${i}`)?.value||0;
+    if(e[0]==='fixed') fixedTotal+=v; else varTotal+=v;
+    return v;
+  });
+  const monthlyTotal=fixedTotal+varTotal;
+
+  // ── 額面逆算の正しいロジック ──
+  // 生活費（税・社保除く）＝ 手取りとして必要な金額
+  // 手取り率を75%と仮定して額面を逆算
+  // ※税・社保は別途「税・社保タブ」で確認
+  const grossMonthly=Math.ceil(monthlyTotal/0.75/1000)*1000;
+  const annualNeeded=grossMonthly*12;
+  // 税・社保タブの計算値（入力済みなら使用）
+  const taxIncomeVal=+document.getElementById('taxIncome').value||0;
+  const taxDeduct=taxIncomeVal>0?Math.round(calcTaxForIncome(taxIncomeVal).totalDeduct/12):Math.round(grossMonthly*0.25);
+  const totalMonthlyWithTax=monthlyTotal+taxDeduct;
+  const hourly=Math.round(monthlyTotal/(daysPerMonth*hoursPerDay));
+  const remainYears=Math.max(0,retireAge-age);
+  const salaryGrowth=(+document.getElementById('salaryGrowth').value||2)/100;
+  const lifetimeEarnings=calcLifetimeEarnings(annualNeeded,remainYears,salaryGrowth);
+
+  // Summary tiles on expenses tab
+  document.getElementById('summaryTiles').innerHTML=[
+    {l:'月間生活費（税・社保除く）',v:fmt(monthlyTotal),bg:'var(--surface2)',tc:'var(--header)',bc:'var(--accent2)'},
+    {l:'税・社保（月額概算）',v:fmt(taxDeduct),bg:'var(--beige)',tc:'var(--muted)',bc:'var(--beige2)'},
+    {l:'必要手取り月収',v:fmt(monthlyTotal),bg:'var(--surface2)',tc:'var(--success)',bc:'var(--accent2)'},
+    {l:'必要額面月収',v:fmt(grossMonthly),bg:'#fdf0ed',tc:'var(--danger)',bc:'#f0b8ae'},
+  ].map(t=>`<div style="background:${t.bg};border:1px solid ${t.bc};border-radius:12px;padding:16px;text-align:center;">
+    <div style="font-size:0.68rem;color:var(--muted);margin-bottom:5px;letter-spacing:0.08em;text-transform:uppercase;">${t.l}</div>
+    <div style="font-family:'Noto Serif JP',serif;font-size:1.35rem;font-weight:700;color:${t.tc};">${t.v}</div>
+  </div>`).join('');
+
+  document.getElementById('t-fixed').textContent=fmt(fixedTotal);
+  document.getElementById('t-variable').textContent=fmt(varTotal);
+  document.getElementById('t-total').textContent=fmt(monthlyTotal);
+  document.getElementById('t-gross').textContent=fmt(grossMonthly);
+  document.getElementById('t-gross-note').textContent=`（税・社保 ${fmt(taxDeduct)}/月 別途）`;
+  document.getElementById('taxNeeded').textContent=fmt(annualNeeded)+'（年収）';
+
+  // ── 必要時給（雇用形態別の見せ方）──
+  updateHourlyWage(grossMonthly, monthlyTotal, hoursPerDay, daysPerMonth);
+
+  // Age avg table
+  const ageGroup=getAgeGroup(age);
+  document.getElementById('refAge').textContent=age;
+  document.getElementById('refAgeGroup').textContent=ageGroup;
+  const avgs=AGE_AVERAGES[ageGroup];
+  document.getElementById('avgTable').innerHTML=Object.entries(avgs).map(([k,v])=>`<tr><td>${k}</td><td class="num">${fmt(v)}</td></tr>`).join('');
+
+  updateExpenseCharts(expValues,fixedTotal,varTotal,monthlyTotal);
+  calcTax();
+  updateSavings();
+  updateWasteDiagnosis(expValues,monthlyTotal,ageGroup);
+  updateCashflow();
+}
+
+function calcLifetimeEarnings(base,years,g){
+  let t=0,c=base; for(let i=0;i<years;i++){t+=c;c*=(1+g);} return t;
+}
+
+/* ═════════════════════════════════════
+   EXPENSE CHARTS
+═════════════════════════════════════ */
+function updateExpenseCharts(vals,fixedTotal,varTotal,total){
+  const labels=EXPENSES_DEF.map(e=>e[2]);
+  const colors=['#7aa876','#9dc49a','#b8d4b5','#c4d9a0','#a8c86a','#d4c88a',
+                '#b5924c','#d4874a','#e09060','#e8b080','#d4a070','#c89060','#b87850','#a06840'];
+  if(pieChart) pieChart.destroy();
+  pieChart=new Chart(document.getElementById('expensePie'),{
+    type:'doughnut',
+    data:{labels,datasets:[{data:vals,backgroundColor:colors,borderWidth:2,borderColor:'#fff'}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'right',labels:{font:{size:11},padding:10}},
+        tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${fmt(ctx.raw)} (${total>0?Math.round(ctx.raw/total*100):0}%)`}}}}
+  });
+}
+
+/* ═════════════════════════════════════
+   TAX
+═════════════════════════════════════ */
+function calcTaxForIncome(annual){
+  let kyuyo;
+  if(annual<=1625000) kyuyo=550000;
+  else if(annual<=1800000) kyuyo=annual*0.4-100000;
+  else if(annual<=3600000) kyuyo=annual*0.3+80000;
+  else if(annual<=6600000) kyuyo=annual*0.2+440000;
+  else if(annual<=8500000) kyuyo=annual*0.1+1100000;
+  else kyuyo=1950000;
+  const shotokuGross=annual-kyuyo;
+  const kiso=480000;
+  const kazei=Math.max(0,shotokuGross-kiso);
+  let shotokuzei;
+  if(kazei<=1950000) shotokuzei=kazei*0.05;
+  else if(kazei<=3300000) shotokuzei=kazei*0.1-97500;
+  else if(kazei<=6950000) shotokuzei=kazei*0.2-427500;
+  else if(kazei<=9000000) shotokuzei=kazei*0.23-636000;
+  else if(kazei<=18000000) shotokuzei=kazei*0.33-1536000;
+  else if(kazei<=40000000) shotokuzei=kazei*0.4-2796000;
+  else shotokuzei=kazei*0.45-4796000;
+  shotokuzei=Math.round(shotokuzei*1.021);
+  const juminzei=Math.round(kazei*0.1);
+  const shakai=Math.round(annual*0.15);
+  const totalDeduct=shotokuzei+juminzei+shakai;
+  const takeHome=annual-totalDeduct;
+  return{shotokuzei,juminzei,shakai,totalDeduct,takeHome,annual};
+}
+
+function calcTax(){
+  const income=+document.getElementById('taxIncome').value||4000000;
+  const r=calcTaxForIncome(income);
+  const m=v=>Math.round(v/12);
+  document.getElementById('taxBreakTable').innerHTML=`
+    <thead><tr><th>項目</th><th class="num">年額</th><th class="num">月額換算</th></tr></thead>
+    <tbody>
+      <tr><td>所得税（復興特別税込）</td><td class="num">${fmt(r.shotokuzei)}</td><td class="num">${fmt(m(r.shotokuzei))}</td></tr>
+      <tr><td>住民税</td><td class="num">${fmt(r.juminzei)}</td><td class="num">${fmt(m(r.juminzei))}</td></tr>
+      <tr><td>社会保険料（目安）</td><td class="num">${fmt(r.shakai)}</td><td class="num">${fmt(m(r.shakai))}</td></tr>
+      <tr class="hl"><td><strong>控除合計</strong></td><td class="num"><strong>${fmt(r.totalDeduct)}</strong></td><td class="num"><strong>${fmt(m(r.totalDeduct))}</strong></td></tr>
+      <tr class="hl"><td><strong>手取り（可処分所得）</strong></td><td class="num"><strong>${fmt(r.takeHome)}</strong></td><td class="num"><strong>${fmt(m(r.takeHome))}</strong></td></tr>
+      <tr><td style="color:var(--muted);font-size:0.78rem;">実効税率</td><td class="num" style="color:var(--muted);">${(r.totalDeduct/income*100).toFixed(1)}%</td><td>—</td></tr>
+    </tbody>`;
+  const bands=[2000000,3000000,4000000,5000000,6000000,7000000,8000000,10000000,15000000];
+  let s='<thead><tr><th>年収</th><th class="num">所得税</th><th class="num">住民税</th><th class="num">社保</th><th class="num">手取り</th><th class="num">実効税率</th></tr></thead><tbody>';
+  bands.forEach(y=>{
+    const rx=calcTaxForIncome(y);
+    s+=`<tr class="${y===income?'hl':''}"><td>${fmtMan(y)}</td><td class="num">${fmt(rx.shotokuzei)}</td><td class="num">${fmt(rx.juminzei)}</td><td class="num">${fmt(rx.shakai)}</td><td class="num"><strong>${fmt(rx.takeHome)}</strong></td><td class="num">${(rx.totalDeduct/y*100).toFixed(1)}%</td></tr>`;
+  });
+  document.getElementById('taxScaleTable').innerHTML=s+'</tbody>';
+  if(taxPieChart) taxPieChart.destroy();
+  taxPieChart=new Chart(document.getElementById('taxPie'),{
+    type:'doughnut',
+    data:{labels:['手取り','所得税','住民税','社会保険料'],
+      datasets:[{data:[r.takeHome,r.shotokuzei,r.juminzei,r.shakai],backgroundColor:['#7aa876','#c0604a','#e09060','#9dc49a'],borderWidth:2,borderColor:'#fff'}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom',labels:{font:{size:11}}},
+        tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${fmt(ctx.raw)} (${(ctx.raw/income*100).toFixed(1)}%)`}}}}
+  });
+  // 生活費タブの税・社保表示のみ軽量更新（updateAll は呼ばない：無限ループ防止）
+  const taxDeductMonthly=Math.round(r.totalDeduct/12);
+  const tGrossNote=document.getElementById('t-gross-note');
+  if(tGrossNote) tGrossNote.textContent=`（税・社保 ${fmt(taxDeductMonthly)}/月 別途）`;
+}
+
+function useNeededIncome(){
+  let f=0,v=0;
+  EXPENSES_DEF.forEach((e,i)=>{const val=+document.getElementById(`exp_${i}`)?.value||0; if(e[0]==='fixed')f+=val; else v+=val;});
+  const m=f+v; const gross=Math.ceil(m/0.75/1000)*1000;
+  document.getElementById('taxIncome').value=gross*12;
+  calcTax();
+}
+
+/* ═════════════════════════════════════
+   SAVINGS
+═════════════════════════════════════ */
+function getSurplus(){
+  let f=0,v=0;
+  EXPENSES_DEF.forEach((e,i)=>{const val=+document.getElementById(`exp_${i}`)?.value||0; if(e[0]==='fixed')f+=val; else v+=val;});
+  const takeHome=+document.getElementById('actualTakeHome').value||280000;
+  return takeHome-(f+v);
+}
+
+function updateSavings(){
+  const surplus=getSurplus();
+  document.getElementById('surplusAmt').textContent=fmt(surplus);
+  document.getElementById('surplusAmt').style.color=surplus>=0?'var(--success)':'var(--danger)';
+  // Refresh amount inputs from sliders
+  ['emergency','saving','nisa','ideco'].forEach(id=>{
+    const pct=+document.getElementById(`sl-${id}`).value;
+    document.getElementById(`sa-${id}`).value=Math.max(0,Math.round(surplus*pct/100));
+  });
+  renderSavingsResult();
+  updateInvestChart();
+}
+
+function sliderToAmt(id){
+  const surplus=getSurplus();
+  const pct=+document.getElementById(`sl-${id}`).value;
+  document.getElementById(`sv-${id}`).textContent=pct+'%';
+  document.getElementById(`sa-${id}`).value=Math.max(0,Math.round(surplus*pct/100));
+  checkSliderTotal();
+  renderSavingsResult();
+}
+
+function amtToSlider(id){
+  const surplus=Math.max(1,getSurplus());
+  const amt=+document.getElementById(`sa-${id}`).value||0;
+  const pct=Math.min(100,Math.round(amt/surplus*100));
+  document.getElementById(`sl-${id}`).value=pct;
+  document.getElementById(`sv-${id}`).textContent=pct+'%';
+  checkSliderTotal();
+  renderSavingsResult();
+}
+
+function checkSliderTotal(){
+  const ids=['emergency','saving','nisa','ideco'];
+  const total=ids.reduce((a,id)=>a+(+document.getElementById(`sl-${id}`).value),0);
+  document.getElementById('sliderWarning').style.display=total>100?'block':'none';
+}
+
+function renderSavingsResult(){
+  const ids=['emergency','saving','nisa','ideco'];
+  const names=['緊急予備金','定期貯蓄','NISA・投資信託','iDeCo'];
+  const colors=['#7aa876','#4a8c6a','#b5924c','#c0604a'];
+  const amts=ids.map(id=>+document.getElementById(`sa-${id}`).value||0);
+  const pcts=ids.map(id=>+document.getElementById(`sl-${id}`).value);
+  let tilesHTML='';
+  names.forEach((n,i)=>{
+    tilesHTML+=`<div style="background:${i%2===0?'var(--surface2)':'var(--beige)'};border-radius:10px;padding:13px;text-align:center;border-left:3px solid ${colors[i]}">
+      <div style="font-size:0.7rem;color:var(--muted);margin-bottom:3px;">${n}</div>
+      <div style="font-size:1.15rem;font-weight:700;color:${colors[i]}">${fmt(amts[i])}<span style="font-size:0.68rem;font-weight:400">/月</span></div>
+      <div style="font-size:0.7rem;color:var(--muted)">${pcts[i]}%</div>
+    </div>`;
+  });
+  document.getElementById('savingsTiles').innerHTML=tilesHTML;
+  if(savingsPieChart) savingsPieChart.destroy();
+  savingsPieChart=new Chart(document.getElementById('savingsPie'),{
+    type:'doughnut',
+    data:{labels:names,datasets:[{data:amts,backgroundColor:colors,borderWidth:2,borderColor:'#fff'}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom',labels:{font:{size:11}}},
+        tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${fmt(ctx.raw)}/月`}}}}
+  });
+}
+
+function updateInvestChart(){
+  const surplus=getSurplus();
+  const nisaPct=+document.getElementById('sl-nisa').value/100;
+  const idecoPct=+document.getElementById('sl-ideco').value/100;
+  const monthly=Math.max(0,Math.round(surplus*(nisaPct+idecoPct)));
+  const rate=(+document.getElementById('investReturn').value||5)/100;
+  const years=+document.getElementById('investYears').value||30;
+  const labels=[],principal=[],withReturn=[];
+  let p=0,comp=0;
+  for(let y=0;y<=years;y++){
+    labels.push(y+'年後'); principal.push(Math.round(p)); withReturn.push(Math.round(comp));
+    p+=monthly*12;
+    for(let m=0;m<12;m++) comp=(comp+monthly)*(1+rate/12);
+  }
+  if(investChart) investChart.destroy();
+  investChart=new Chart(document.getElementById('investChart'),{
+    type:'line',
+    data:{labels,datasets:[
+      {label:'元本',data:principal,borderColor:'#9dc49a',backgroundColor:'rgba(157,196,154,0.12)',fill:true,tension:0.3,pointRadius:0},
+      {label:'運用後（複利）',data:withReturn,borderColor:'#b5924c',backgroundColor:'rgba(181,146,76,0.15)',fill:true,tension:0.3,pointRadius:0},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      scales:{y:{ticks:{callback:v=>fmtMan(v)}}},
+      plugins:{tooltip:{callbacks:{label:ctx=>` ${ctx.dataset.label}: ${fmt(ctx.raw)}`}}}}
+  });
+}
+
+/* ═════════════════════════════════════
+   WASTE DIAGNOSIS
+═════════════════════════════════════ */
+function updateWasteDiagnosis(vals,total,ageGroup){
+  const avgs=AGE_AVERAGES[ageGroup];
+  const mapKeys=['住居費','水道光熱費','通信費','自動車関連費','保険料','食費','日用品費','衣服美容費','健康医療費','交際費','交通費','雑費'];
+  const mapIdx=[0,1,2,3,4,6,7,8,9,10,11,12];
+  const names=EXPENSES_DEF.map(e=>e[2]);
+  let html='';
+  mapIdx.forEach((expIdx,ai)=>{
+    const key=mapKeys[ai]; if(!avgs[key]) return;
+    const actual=vals[expIdx], avg=avgs[key], diff=actual-avg;
+    const overPct=avg>0?Math.round(diff/avg*100):0;
+    let cls='ok',icon='✅',msg='適正範囲内';
+    if(diff>avg*0.5){cls='high';icon='⚠️';msg=`平均より${overPct}%高め`;}
+    else if(diff>avg*0.2){cls='mid';icon='💡';msg=`平均より${overPct}%高め`;}
+    else if(diff<0){icon='👍';msg=`平均より${Math.abs(overPct)}%低め`;}
+    html+=`<div class="waste-item wi-${cls==='ok'?'ok':cls}">
+      <div>
+        <span style="font-weight:500;font-size:0.88rem;">${icon} ${names[expIdx]}</span>
+        <div style="font-size:0.73rem;color:var(--muted);margin-top:2px;">平均 ${fmt(avg)} → 入力 ${fmt(actual)}</div>
+        <div class="progress-bar" style="width:180px;margin-top:5px;">
+          <div class="progress-fill" style="width:${Math.min(100,total>0?Math.round(actual/total*200):0)}%;background:${cls==='high'?'var(--danger)':cls==='mid'?'var(--warning)':'var(--success)'}"></div>
+        </div>
+      </div>
+      <div class="waste-pct ${cls==='ok'?'ok':cls}">${fmt(actual)}<br><small style="font-size:0.7rem;font-weight:400">${msg}</small></div>
+    </div>`;
+  });
+  document.getElementById('wasteList').innerHTML=html||'<p style="color:var(--muted)">生活費を入力してください</p>';
+
+  let fixedT=0,varT=0;
+  EXPENSES_DEF.forEach((e,i)=>{const v=vals[i]||0; if(e[0]==='fixed')fixedT+=v; else varT+=v;});
+  if(fvChart) fvChart.destroy();
+  fvChart=new Chart(document.getElementById('fvChart'),{
+    type:'doughnut',
+    data:{labels:['固定費','変動費'],datasets:[{data:[fixedT,varT],backgroundColor:['#7aa876','#b5924c'],borderWidth:2,borderColor:'#fff'}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${fmt(ctx.raw)} (${total>0?Math.round(ctx.raw/total*100):0}%)`}}}}
+  });
+  const fvRatio=total>0?Math.round(fixedT/total*100):0;
+  document.getElementById('fvComment').textContent=
+    fvRatio>70?`固定費の割合が高めです（${fvRatio}%）。住居費・保険料・通信費から見直してみましょう。`:
+    fvRatio<40?'変動費の割合が高めです。食費・交際費・雑費の記録をつけると改善につながります。':
+    `固定費・変動費のバランスは概ね良好です（固定費${fvRatio}%）。引き続きモニタリングしましょう。`;
+
+  const takeHome=+document.getElementById('actualTakeHome').value||280000;
+  const surplus=takeHome-total;
+  document.getElementById('cashflowSummary').innerHTML=`
+    <div class="grid-3" style="gap:12px;">
+      <div style="text-align:center;padding:14px;background:var(--surface2);border-radius:8px;border:1px solid var(--accent2)">
+        <div style="font-size:0.7rem;color:var(--muted);margin-bottom:4px;">手取り月収</div>
+        <div style="font-size:1.25rem;font-weight:700;color:var(--header)">${fmt(takeHome)}</div>
+      </div>
+      <div style="text-align:center;padding:14px;background:var(--beige);border-radius:8px;border:1px solid var(--beige2)">
+        <div style="font-size:0.7rem;color:var(--muted);margin-bottom:4px;">生活費合計</div>
+        <div style="font-size:1.25rem;font-weight:700;color:var(--gold)">${fmt(total)}</div>
+      </div>
+      <div style="text-align:center;padding:14px;background:${surplus>=0?'#eaf3e8':'#fdf0ed'};border-radius:8px;border:1.5px solid ${surplus>=0?'var(--success)':'var(--danger)'}">
+        <div style="font-size:0.7rem;color:var(--muted);margin-bottom:4px;">月間余剰</div>
+        <div style="font-size:1.25rem;font-weight:700;color:${surplus>=0?'var(--success)':'var(--danger)'}">${fmt(surplus)}</div>
+      </div>
+    </div>
+    ${surplus<0?'<div class="notice notice-danger" style="margin-top:10px;">⚠️ 現在の手取りでは生活費が不足しています。支出削減または収入増が必要です。</div>':''}
+  `;
+}
+
+/* ═════════════════════════════════════
+   CASHFLOW（就労期 + 老後期）
+═════════════════════════════════════ */
+function updateCashflow(){
+  const age=+document.getElementById('clientAge').value||35;
+  const retireAge=+document.getElementById('retireAge').value||65;
+  const lifespan=+document.getElementById('lifespan').value||85;
+  const pensionStart=+document.getElementById('pensionStart').value||65;
+  const pensionAmt=(+document.getElementById('pensionAmount').value||150000)*12;
+  const severance=+document.getElementById('severance').value||0;
+  const retireLivingRatio=(+document.getElementById('retireLivingRatio').value||80)/100;
+  const currentAssets=+document.getElementById('currentAssets').value||0;
+  const salaryGrowth=(+document.getElementById('salaryGrowth').value||2)/100;
+  const inflation=(+document.getElementById('inflation').value||2)/100;
+
+  let fixedTotal=0,varTotal=0;
+  EXPENSES_DEF.forEach((e,i)=>{const v=+document.getElementById(`exp_${i}`)?.value||0; if(e[0]==='fixed')fixedTotal+=v; else varTotal+=v;});
+  const monthlyLiving=fixedTotal+varTotal;  // 生活費（税・社保除く）
+  const annualExpenseBase=monthlyLiving*12; // キャッシュフローの支出は生活費のみ
+
+  // 額面収入：税・社保タブの値を優先、なければ生活費から概算
+  const taxIncomeInput=+document.getElementById('taxIncome').value||0;
+  const grossMonthly=taxIncomeInput>0
+    ? Math.round(taxIncomeInput/12)
+    : Math.ceil(monthlyLiving/0.75/1000)*1000;
+  const annualGross=grossMonthly*12;
+
+  // 就労期の年間税・社保（額面から逆算）
+  const annualTaxDeduct=calcTaxForIncome(annualGross).totalDeduct;
+  const annualTotalExpense=annualExpenseBase+annualTaxDeduct; // 生活費＋税社保
+
+  // ── 就労期
+  const workYears=Math.max(0,retireAge-age);
+  const labels=[],income=[],expense=[],surplus=[];
+  const phases=[]; // 'work' or 'retire'
+  let curIncome=annualGross, curExpense=annualTotalExpense;
+  let cumSaving=currentAssets; // 累計資産（就労期）
+  let cumulativeAsset=[]; // 資産推移
+  let cumWorkIncome=0,cumWorkExpense=0,cumWorkSurplus=0;
+
+  for(let y=0;y<workYears;y++){
+    const a=age+y;
+    labels.push(`${a}歳`);
+    income.push(Math.round(curIncome));
+    expense.push(Math.round(curExpense));
+    const s=Math.round(curIncome-curExpense);
+    surplus.push(s);
+    cumWorkIncome+=curIncome; cumWorkExpense+=curExpense; cumWorkSurplus+=s;
+    cumSaving+=s;
+    if(a===retireAge-1) cumSaving+=severance; // 退職金
+    cumulativeAsset.push(Math.round(cumSaving));
+    phases.push('work');
+    curIncome*=(1+salaryGrowth);
+    curExpense*=(1+inflation);
+  }
+
+  // ── 老後期（退職 → 寿命）
+  const retireExpenseBase=annualExpenseBase*retireLivingRatio;
+  // 退職時点の支出水準（インフレ調整済み）
+  const retireExpenseAtRetire=retireExpenseBase*Math.pow(1+inflation,workYears);
+  let curRetireExpense=retireExpenseAtRetire;
+  let cumRetireIncome=0,cumRetireExpense=0,cumRetireSurplus=0;
+  const retireYears=Math.max(0,lifespan-retireAge);
+
+  for(let y=0;y<retireYears;y++){
+    const a=retireAge+y;
+    labels.push(`${a}歳`);
+    const pensionIncome=(a>=pensionStart)?pensionAmt:0;
+    income.push(Math.round(pensionIncome));
+    expense.push(Math.round(curRetireExpense));
+    const s=Math.round(pensionIncome-curRetireExpense);
+    surplus.push(s);
+    cumRetireIncome+=pensionIncome; cumRetireExpense+=curRetireExpense; cumRetireSurplus+=s;
+    cumSaving+=s;
+    cumulativeAsset.push(Math.round(cumSaving));
+    phases.push('retire');
+    curRetireExpense*=(1+inflation);
+  }
+
+  // ── サマリー tiles
+  const cfTilesData=[
+    {l:'就労期 生涯収入',v:fmtMan(cumWorkIncome),bg:'var(--surface2)',bc:'var(--accent2)',tc:'var(--header)'},
+    {l:'老後期 年金総収入',v:fmtMan(cumRetireIncome),bg:'var(--beige)',bc:'var(--beige2)',tc:'var(--gold)'},
+    {l:'退職時 推定資産',v:fmtMan(cumulativeAsset[workYears-1]||0),bg:'var(--surface2)',bc:'var(--accent2)',tc:'var(--success)'},
+    {l:'寿命時 推定資産',v:fmtMan(cumulativeAsset[cumulativeAsset.length-1]||0),bg:((cumulativeAsset[cumulativeAsset.length-1]||0)<0?'#fdf0ed':'#eaf3e8'),bc:((cumulativeAsset[cumulativeAsset.length-1]||0)<0?'#f0b8ae':'var(--accent2)'),tc:((cumulativeAsset[cumulativeAsset.length-1]||0)<0?'var(--danger)':'var(--success)')},
+  ];
+  document.getElementById('cfTiles').innerHTML=cfTilesData.map(t=>`
+    <div style="background:${t.bg};border:1px solid ${t.bc};border-radius:12px;padding:18px;text-align:center;">
+      <div style="font-size:0.68rem;color:var(--muted);margin-bottom:5px;letter-spacing:0.08em;text-transform:uppercase;">${t.l}</div>
+      <div style="font-family:'Noto Serif JP',serif;font-size:1.4rem;font-weight:700;color:${t.tc};">${t.v}</div>
+    </div>`).join('');
+
+  // 破綻警告
+  const finalAsset=cumulativeAsset[cumulativeAsset.length-1]||0;
+  const ruinAge=cumulativeAsset.findIndex((v,i)=>i>0&&v<0);
+  let warnHTML='';
+  if(ruinAge>=0){
+    const ruinActualAge=age+ruinAge;
+    warnHTML=`<div class="notice notice-danger">⚠️ <strong>資金不足リスク：</strong>このシミュレーションでは <strong>${ruinActualAge}歳</strong> 頃に資産が枯渇する見込みです。収入増・支出削減・年金繰下げ・資産運用等の対策をご検討ください。</div>`;
+  } else {
+    warnHTML=`<div class="notice notice-info">✅ 設定した想定寿命（${lifespan}歳）まで <strong>${fmtMan(finalAsset)}</strong> の資産が残る見込みです。</div>`;
+  }
+  document.getElementById('cfWarning').innerHTML=warnHTML;
+
+  // メイングラフ
+  const bgColors=phases.map(p=>p==='work'?'rgba(122,168,118,0.6)':'rgba(181,146,76,0.5)');
+  const borderColors=phases.map(p=>p==='work'?'rgba(92,122,90,0.8)':'rgba(153,120,54,0.8)');
+  if(cfChart) cfChart.destroy();
+  cfChart=new Chart(document.getElementById('cfChart'),{
+    type:'bar',
+    data:{
+      labels,
+      datasets:[
+        {label:'収入（就労/年金）',data:income,backgroundColor:bgColors,borderColor:borderColors,borderWidth:1,borderRadius:2},
+        {label:'支出',data:expense,backgroundColor:'rgba(192,96,74,0.45)',borderColor:'rgba(162,66,44,0.7)',borderWidth:1,borderRadius:2},
+        {label:'累計資産',data:cumulativeAsset,type:'line',borderColor:'#4a8c6a',backgroundColor:'rgba(74,140,106,0.08)',fill:true,tension:0.4,yAxisID:'y2',pointRadius:0,borderWidth:2},
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      scales:{
+        x:{ticks:{maxTicksLimit:20,font:{size:10}}},
+        y:{ticks:{callback:v=>fmtMan(v)},title:{display:true,text:'年間収支'}},
+        y2:{type:'linear',position:'right',ticks:{callback:v=>fmtMan(v)},title:{display:true,text:'累計資産'},grid:{display:false}},
+      },
+      plugins:{
+        tooltip:{callbacks:{label:ctx=>` ${ctx.dataset.label}: ${fmt(ctx.raw)}`}},
+        legend:{labels:{font:{size:11}}}
+      }
+    }
+  });
+
+  // 老後収支詳細 tiles
+  const retireMonthlyExpense=Math.round(curRetireExpense/12/(1+inflation));// 現時点換算
+  const annualPension=pensionAmt;
+  const monthlyDeficit=Math.round((annualPension-(retireExpenseAtRetire))/12);
+  document.getElementById('retireTiles').innerHTML=[
+    {l:'老後 月間年金収入',v:fmt(Math.round(pensionAmt/12)),c:'var(--gold)'},
+    {l:'老後 月間支出（現在比'+Math.round(retireLivingRatio*100)+'%）',v:fmt(Math.round(retireExpenseAtRetire/12)),c:'var(--danger)'},
+    {l:'老後 月間収支',v:fmt(Math.round((pensionAmt-retireExpenseAtRetire)/12)),c:(pensionAmt>=retireExpenseAtRetire?'var(--success)':'var(--danger)')},
+    {l:'老後期 累計不足額',v:fmtMan(Math.min(0,cumRetireSurplus)),c:'var(--danger)'},
+  ].map(t=>`<div style="background:${t.c==='var(--gold)'?'var(--beige)':'var(--surface2)'};border-radius:10px;padding:14px;text-align:center;border:1px solid var(--border)">
+    <div style="font-size:0.68rem;color:var(--muted);margin-bottom:4px;letter-spacing:0.05em;">${t.l}</div>
+    <div style="font-size:1.2rem;font-weight:700;font-family:'Noto Serif JP',serif;color:${t.c}">${t.v}</div>
+  </div>`).join('');
+
+  // 老後資産推移グラフ
+  const retireLabels=labels.slice(workYears);
+  const retireAssets=cumulativeAsset.slice(workYears);
+  if(retireChart) retireChart.destroy();
+  retireChart=new Chart(document.getElementById('retireChart'),{
+    type:'line',
+    data:{labels:retireLabels,datasets:[
+      {label:'資産残高',data:retireAssets,borderColor:'#b5924c',backgroundColor:'rgba(181,146,76,0.12)',fill:true,tension:0.4,pointRadius:3,
+       pointBackgroundColor:retireAssets.map(v=>v>=0?'#b5924c':'#c0604a')},
+      {label:'ゼロライン',data:retireLabels.map(()=>0),borderColor:'#c0604a',borderDash:[4,4],borderWidth:1.5,pointRadius:0,fill:false},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      scales:{y:{ticks:{callback:v=>fmtMan(v)},title:{display:true,text:'資産残高'}}},
+      plugins:{tooltip:{callbacks:{label:ctx=>` ${ctx.dataset.label}: ${fmt(ctx.raw)}`}},legend:{labels:{font:{size:11}}}}}
+  });
+
+  // 年次表
+  let tblHTML='<thead><tr><th>年齢</th><th>フェーズ</th><th class="num">収入</th><th class="num">支出</th><th class="num">年間収支</th><th class="num">累計資産</th></tr></thead><tbody>';
+  for(let i=0;i<income.length;i++){
+    const a=age+i;
+    const ph=phases[i];
+    const assetVal=cumulativeAsset[i];
+    tblHTML+=`<tr style="${i%5===0?'background:rgba(122,168,118,0.05)':''}">
+      <td>${a}歳</td>
+      <td><span class="phase-badge phase-${ph}">${ph==='work'?'就労':'老後'}</span></td>
+      <td class="num">${fmt(income[i])}</td>
+      <td class="num">${fmt(expense[i])}</td>
+      <td class="num" style="color:${surplus[i]>=0?'var(--success)':'var(--danger)'}">${fmt(surplus[i])}</td>
+      <td class="num" style="font-weight:600;color:${assetVal>=0?'var(--ink)':'var(--danger)'}">${fmtMan(assetVal)}</td>
+    </tr>`;
+  }
+  document.getElementById('cfTable').innerHTML=tblHTML+'</tbody>';
+}
+
+/* ═════════════════════════════════════
+   HELPERS
+═════════════════════════════════════ */
+function updateHourlyWage(grossMonthly, monthlyTotal, hoursPerDay, daysPerMonth){
+  const totalMonthlyHours = (daysPerMonth||0)*(hoursPerDay||0);
+  const hourlyGross = totalMonthlyHours>0 ? Math.round(grossMonthly/totalMonthlyHours) : 0;
+  const hourlyNet   = totalMonthlyHours>0 ? Math.round(monthlyTotal/totalMonthlyHours) : 0;
+  const empType = document.getElementById('empType')?.value || 'seiki';
+  const noEntry = !(monthlyTotal>0) || totalMonthlyHours<=0;
+  const hoursDetail = `${hoursPerDay}時間 × ${daysPerMonth}日`;
+
+  // 雇用形態ごとの見出し・ラベル・解説
+  const EMP_FRAMING = {
+    seiki: {
+      title:'時間単価の目安（時間あたりに稼ぐべき額）',
+      main:'額面ベース 時間単価',
+      note:'正社員は月給制が基本ですが、この金額が「1時間あたりに稼ぎ出すべき額面」の目安です。残業・休日出勤の価値判断や、転職時の年収・労働時間の条件比較にお使いください。'
+    },
+    part: {
+      title:'必要な時給（目標ライン）',
+      main:'必要時給（額面）',
+      note:'パート・アルバイトは時給で収入が決まります。生活費をまかなうには、求人の時給がこの金額以上であることが一つの目安です。お住まいの地域の最低賃金とも見比べてみてください。'
+    },
+    jigyou: {
+      title:'請求すべき時間単価',
+      main:'必要な時間単価（額面）',
+      note:'自営業・フリーランスは、この金額が「請求すべき時間単価」の目安です。ただし実働のうち請求できる時間は一部（営業・経理・移動等は請求対象外）のため、稼働率を考えると、実際にはこの単価より高めの設定が必要になります。'
+    },
+    mukyuu: {
+      title:'目標時給（就職・復職の目安）',
+      main:'目標時給（額面）',
+      note:'就職・復職した際に、生活費をまかなうために必要となる時給の目安です。仕事を探すときの条件設定の参考にしてください。'
+    },
+  };
+  const ef = EMP_FRAMING[empType] || EMP_FRAMING.seiki;
+  const setTxt=(id,val)=>{ const el=document.getElementById(id); if(el) el.textContent=val; };
+
+  // メインカード（生活費タブ）
+  setTxt('hourlyTitle', ef.title);
+  setTxt('hourlyMainLabel', ef.main);
+  setTxt('t-hourly-gross', noEntry?'—':fmt(hourlyGross));
+  setTxt('t-hourly-net',   noEntry?'—':fmt(hourlyNet));
+  setTxt('t-monthly-hours', totalMonthlyHours+'h');
+  setTxt('t-hours-detail', hoursDetail);
+  const hn=document.getElementById('hourlyNote');
+  if(hn) hn.innerHTML = noEntry
+    ? '💡 <strong>生活費を入力すると</strong>、必要な時給が表示されます。基本情報の「1日の労働時間 × 月間稼働日数」と、生活費から逆算した必要額面月収をもとに計算します。'
+    : `💡 ${ef.note}<br><span style="color:var(--muted);font-size:0.92em;">計算式：必要額面月収 ${fmt(grossMonthly)} ÷ 月間総労働時間 ${totalMonthlyHours}h（${hoursDetail}）＝ <strong>${fmt(hourlyGross)}／時</strong></span>`;
+
+  // ミニカード（基本情報タブ）
+  setTxt('t-hourly-gross-mini', noEntry?'—':fmt(hourlyGross));
+  setTxt('t-monthly-hours-mini', totalMonthlyHours+'h');
+  const hmn=document.getElementById('hourlyMiniNote');
+  if(hmn) hmn.innerHTML = noEntry
+    ? 'ここで設定した労働時間・稼働日数は、<strong>②生活費</strong>タブの必要額面月収と連動して「必要時給」を算出します。生活費を入力すると金額が表示されます。'
+    : `<strong>${ef.main}：${fmt(hourlyGross)}／時</strong>　この金額を時間あたりに稼げば、現在の生活費（必要額面月収 ${fmt(grossMonthly)}）をまかなえる計算です。詳しくは<strong>②生活費</strong>タブをご覧ください。`;
+}
+
+function fmt(n){ return '¥'+Math.round(n).toLocaleString('ja-JP'); }
+function fmtMan(n){
+  const abs=Math.abs(n);
+  if(abs>=1e8) return (n<0?'-':'')+(abs/1e8).toFixed(1)+'億円';
+  if(abs>=1e4) return (n<0?'-':'')+(abs/1e4).toFixed(0)+'万円';
+  return fmt(n);
+}
+
+function showTab(id,btn){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  btn.classList.add('active');
+  setTimeout(()=>{
+    if(id==='cashflow') updateCashflow();
+    if(id==='savings'){ updateSavings(); updateInvestChart(); }
+    if(id==='waste') updateAll();
+    if(id==='expenses') updateAll();
+  },50);
+}
+
+function loadAverages(){
+  const age=+document.getElementById('clientAge').value||35;
+  const avgs=AGE_AVERAGES[getAgeGroup(age)];
+  const map=[['住居費',0],['水道光熱費',1],['通信費',2],['自動車関連費',3],['保険料',4],
+             ['食費',6],['日用品費',7],['衣服美容費',8],['健康医療費',9],['交際費',10],['交通費',11],['雑費',12]];
+  map.forEach(([key,idx])=>{ const el=document.getElementById(`exp_${idx}`); if(el&&avgs[key])el.value=avgs[key]; });
+  updateAll();
+}
+
+function clearExpenses(){
+  EXPENSES_DEF.forEach((_,i)=>{ const el=document.getElementById(`exp_${i}`); if(el&&EXPENSES_DEF[i][5]!=='locked') el.value=0; });
+  updateAll();
+}
+
+window.onload=init;
+</script>
+</body>
+</html>
