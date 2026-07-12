@@ -111,6 +111,10 @@
     text-decoration:underline;
   }
 
+  .back{text-align:center;margin-top:20px;}
+  .back a{font-size:14px;color:var(--pine);text-decoration:none;font-weight:700;
+    border-bottom:1px solid var(--gold);padding-bottom:2px;}
+  .back a:hover{opacity:.75;}
   .foot{text-align:center;font-size:12.5px;color:#6c756d;margin-top:16px;}
 
   .fade{animation:fade .35s ease;}
@@ -137,6 +141,7 @@
     <!-- JSで描画 -->
   </div>
 
+  <p class="back"><a href="https://www.kakeinopartner.com/%E7%A7%81%E3%81%AEnote/" target="_top">← noteのご紹介ページに戻る</a></p>
   <p class="foot">※ブラウザ上で動作します。入力データはサーバーに保存されません。</p>
 </div>
 
@@ -147,6 +152,7 @@ const LINKS = {
   work:   "https://note.com/buchberg_75/m/m6db50189f36d",
   tabi:   "https://note.com/buchberg_75/m/mdaac6af157cd",
   soudan: "https://note.com/buchberg_75/m/m24997e23c9f0",
+  magazines: "https://note.com/buchberg_75/magazines",
   tool:   "https://www.kakeinopartner.com/%E7%84%A1%E6%96%99%E5%AE%B6%E8%A8%88%E8%A8%BA%E6%96%AD/%E5%AE%B6%E8%A8%88%E8%A8%BA%E6%96%AD%E3%83%84%E3%83%BC%E3%83%AB/",
   contact:"https://www.kakeinopartner.com/%E3%81%8A%E5%95%8F%E3%81%84%E5%90%88%E3%82%8F%E3%81%9B/"
 };
@@ -271,9 +277,11 @@ function showResult(){
   }
   inner += `
     <div class="sub-links">
-      じっくり相談したい方は
+      <p style="margin-bottom:10px;">ほかのテーマも気になる方は</p>
+      <a href="${LINKS.magazines}" target="_blank" rel="noopener">noteのマガジン一覧を見る</a>
+      <p style="margin-top:14px;">じっくり相談したい方は
       <a href="${LINKS.contact}" target="_blank" rel="noopener">お問い合わせ</a>
-      からどうぞ
+      からどうぞ</p>
     </div>
     <button class="retry" onclick="showStart()">もう一度やってみる</button>`;
   card.innerHTML = inner;
