@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>お悩み整理ナビ｜FP事務所 あなたの家計のパートナー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --pine:#2f4a3c;        /* 深い緑：既存診断ツールと揃える */
+    --sage:#e7efe7;        /* 淡い緑：背景 */
+    --gold:#b9924a;        /* 金茶：アクセント（既存ボタン色に寄せる） */
+    --gold-soft:#f3e9d6;
+    --ink:#333934;
+    --paper:#ffffff;
+    --line:#d6e0d6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;
+    background:var(--sage);
+    color:var(--ink);
+    line-height:1.9;
+    padding:24px 16px 48px;
+    display:flex;justify-content:center;
+  }
+  .navi{width:100%;max-width:560px;}
+
+  /* ヘッダー */
+  .head{text-align:center;margin-bottom:20px;}
+  .head .eyebrow{
+    display:inline-block;font-size:13px;letter-spacing:.18em;
+    color:var(--pine);background:var(--paper);
+    border:1px solid var(--line);border-radius:999px;
+    padding:4px 14px;margin-bottom:12px;
+  }
+  .head h1{font-size:24px;color:var(--pine);font-weight:700;}
+  .head p{font-size:15px;color:#47514a;margin-top:6px;}
+
+  /* カード */
+  .card{
+    background:var(--paper);border-radius:18px;
+    border:1px solid var(--line);
+    padding:32px 26px;
+    box-shadow:0 4px 18px rgba(47,74,60,.08);
+  }
+
+  /* 歩みの小道（プログレス） */
+  .path{display:flex;align-items:center;justify-content:center;gap:0;margin-bottom:26px;}
+  .step{
+    width:14px;height:14px;border-radius:50%;
+    background:var(--paper);border:2px solid var(--line);
+    transition:background .3s,border-color .3s;
+  }
+  .step.done{background:var(--gold);border-color:var(--gold);}
+  .step.now{border-color:var(--gold);background:var(--gold-soft);}
+  .trail{width:26px;height:2px;background:var(--line);}
+  .trail.done{background:var(--gold);}
+
+  /* 質問 */
+  .qnum{font-size:13px;color:var(--gold);letter-spacing:.2em;text-align:center;margin-bottom:8px;}
+  .qtext{font-size:19px;font-weight:700;color:var(--pine);text-align:center;min-height:4.2em;
+    display:flex;align-items:center;justify-content:center;}
+  .btns{display:flex;gap:12px;margin-top:24px;}
+  .btn{
+    flex:1;padding:18px 8px;font-size:17.5px;font-weight:700;
+    font-family:inherit;cursor:pointer;border-radius:12px;
+    border:2px solid var(--pine);background:var(--paper);color:var(--pine);
+    transition:transform .15s,background .2s;
+  }
+  .btn:hover{background:var(--sage);}
+  .btn:active{transform:scale(.97);}
+  .btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px;}
+
+  /* 開始・結果画面 */
+  .start-lead,.result-lead{text-align:center;}
+  .start-lead h2,.result-lead h2{font-size:21px;color:var(--pine);margin-bottom:12px;}
+  .start-lead p,.result-lead p{font-size:16px;color:#424c44;}
+  .cta{
+    display:block;width:100%;margin-top:24px;padding:16px;
+    font-size:17px;font-weight:700;font-family:inherit;cursor:pointer;
+    border:none;border-radius:12px;background:var(--gold);color:#fff;
+    transition:opacity .2s,transform .15s;
+  }
+  .cta:hover{opacity:.9;}
+  .cta:active{transform:scale(.98);}
+  .cta:focus-visible{outline:3px solid var(--pine);outline-offset:2px;}
+
+  /* 結果カード */
+  .theme{
+    border:1px solid var(--line);border-left:5px solid var(--gold);
+    border-radius:12px;padding:16px 18px;margin-top:14px;
+    text-align:left;background:#fdfcf9;
+  }
+  .theme h3{font-size:17px;color:var(--pine);margin-bottom:4px;}
+  .theme p{font-size:15px;color:#424c44;margin-bottom:8px;}
+  .theme a{
+    display:inline-block;font-size:15px;font-weight:700;
+    color:var(--pine);text-decoration:none;
+    border-bottom:2px solid var(--gold);padding-bottom:1px;
+  }
+  .theme a:hover{opacity:.75;}
+  .theme.tool{border-left-color:var(--pine);background:var(--sage);}
+
+  .sub-links{margin-top:22px;padding-top:18px;border-top:1px dashed var(--line);text-align:center;font-size:14.5px;}
+  .sub-links a{color:var(--pine);font-weight:700;text-decoration:none;border-bottom:1px solid var(--gold);margin:0 8px;}
+  .retry{
+    display:block;margin:20px auto 0;background:none;border:none;
+    font-family:inherit;font-size:14px;color:#6c756d;cursor:pointer;
+    text-decoration:underline;
+  }
+
+  .foot{text-align:center;font-size:12.5px;color:#6c756d;margin-top:16px;}
+
+  .fade{animation:fade .35s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+  @media (prefers-reduced-motion: reduce){
+    .fade{animation:none;}
+    .btn,.cta{transition:none;}
+  }
+  @media (max-width:400px){
+    .card{padding:26px 18px;}
+    .qtext{font-size:17.5px;}
+  }
+</style>
+</head>
+<body>
+<div class="navi">
+  <div class="head">
+    <span class="eyebrow">1分でできる・全5問</span>
+    <h1>お悩み整理ナビ</h1>
+    <p>「はい・いいえ」で答えるだけ。<br>あなたのお金の悩みを、一緒に整理します。</p>
+  </div>
+
+  <div class="card" id="card">
+    <!-- JSで描画 -->
+  </div>
+
+  <p class="foot">※ブラウザ上で動作します。入力データはサーバーに保存されません。</p>
+</div>
+
+<script>
+const LINKS = {
+  kakei:  "https://note.com/buchberg_75/m/m42f2062553b1",
+  loan:   "https://note.com/buchberg_75/m/m2d92c358fb93",
+  work:   "https://note.com/buchberg_75/m/m6db50189f36d",
+  tabi:   "https://note.com/buchberg_75/m/mdaac6af157cd",
+  soudan: "https://note.com/buchberg_75/m/m24997e23c9f0",
+  tool:   "https://www.kakeinopartner.com/%E7%84%A1%E6%96%99%E5%AE%B6%E8%A8%88%E8%A8%BA%E6%96%AD/%E5%AE%B6%E8%A8%88%E8%A8%BA%E6%96%AD%E3%83%84%E3%83%BC%E3%83%AB/",
+  contact:"https://www.kakeinopartner.com/%E3%81%8A%E5%95%8F%E3%81%84%E5%90%88%E3%82%8F%E3%81%9B/"
+};
+
+const QUESTIONS = [
+  { text:"毎月なにに、いくら使っているか——\nだいたい把握できていますか？", flagOn:"no",  flag:"kakei" },
+  { text:"住宅ローンを返済中、または\nマイホームの購入を考えていますか？", flagOn:"yes", flag:"loan" },
+  { text:"転職・副業・独立など、働き方を変えることが\n頭の片隅にありますか？", flagOn:"yes", flag:"work" },
+  { text:"老後のお金について、\n具体的な数字で確認したことがありますか？", flagOn:"no",  flag:"rougo" },
+  { text:"「専門家に相談してみたい」と\n思ったことがありますか？", flagOn:"yes", flag:"soudan" }
+];
+
+const RESULTS = {
+  kakei: {
+    title:"📗 まずは「家計の基本」から",
+    desc:"支出の全体像がつかめると、不安は具体的な行動に変わります。最初の一歩にどうぞ。",
+    link:LINKS.kakei, label:"マガジン「家計の基本」を読む"
+  },
+  loan: {
+    title:"🏠 「住宅ローンとお金」が役立ちます",
+    desc:"変動か固定か——金利が動く今、ご相談がいちばん多いテーマです。",
+    link:LINKS.loan, label:"マガジン「住宅ローンとお金」を読む"
+  },
+  work: {
+    title:"💼 「働き方とお金」を覗いてみてください",
+    desc:"やりがいや収入と同じくらい大切な、年金・社会保険の変化の話をまとめています。",
+    link:LINKS.work, label:"マガジン「働き方とお金」を読む"
+  },
+  rougo: {
+    title:"🔍 老後のお金は「数字で見る」と安心に変わります",
+    desc:"何歳まで資産がもつか、無料の家計診断ツールでご自身でシミュレーションできます。登録不要です。",
+    link:LINKS.tool, label:"無料家計診断ツールを試してみる", tool:true
+  },
+  soudan: {
+    title:"🤝 「FP相談の前に読んでほしい話」",
+    desc:"「何を話せばいいの？」「FPって何をしてくれるの？」——そんな疑問に先にお答えしています。",
+    link:LINKS.soudan, label:"マガジンを読む"
+  }
+};
+
+let current = -1;          // -1:開始画面
+let flags = [];
+
+const card = document.getElementById("card");
+
+function pathHTML(){
+  let h = '<div class="path" aria-hidden="true">';
+  for(let i=0;i<QUESTIONS.length;i++){
+    const cls = i<current ? "done" : (i===current ? "now" : "");
+    h += `<span class="step ${cls}"></span>`;
+    if(i<QUESTIONS.length-1) h += `<span class="trail ${i<current?"done":""}"></span>`;
+  }
+  return h+"</div>";
+}
+
+function showStart(){
+  current = -1; flags = [];
+  card.innerHTML = `
+    <div class="start-lead fade">
+      <h2>どの記事から読めばいいか、<br>迷っていませんか？</h2>
+      <p>5つの質問に「はい・いいえ」で答えると、<br>
+      いまのあなたに近いテーマをご案内します。<br>
+      診断ではなく、悩みを言葉にするお手伝いです。</p>
+      <button class="cta" onclick="next()">はじめる</button>
+    </div>`;
+}
+
+function showQuestion(){
+  const q = QUESTIONS[current];
+  card.innerHTML = `
+    ${pathHTML()}
+    <div class="fade">
+      <p class="qnum">Q${current+1} / ${QUESTIONS.length}</p>
+      <p class="qtext">${q.text.replace(/\n/g,"<br>")}</p>
+      <div class="btns">
+        <button class="btn" onclick="answer('yes')">はい</button>
+        <button class="btn" onclick="answer('no')">いいえ</button>
+      </div>
+    </div>`;
+}
+
+function answer(v){
+  const q = QUESTIONS[current];
+  if(v===q.flagOn) flags.push(q.flag);
+  next();
+}
+
+function next(){
+  current++;
+  if(current < QUESTIONS.length){ showQuestion(); } else { showResult(); }
+}
+
+function showResult(){
+  let inner = "";
+  if(flags.length===0){
+    inner = `
+      <div class="result-lead fade">
+        <h2>家計と上手に付き合えていますね</h2>
+        <p>大きな心配ごとは見当たりませんでした。<br>
+        そんなあなたには、肩の力を抜いて読める話を。</p>
+        <div class="theme">
+          <h3>✈️ 旅する家計のパートナー</h3>
+          <p>旅行会社出身のFPが書く、お得に賢く旅するヒントです。</p>
+          <a href="${LINKS.tabi}" target="_blank" rel="noopener">マガジンを読む</a>
+        </div>
+      </div>`;
+  }else{
+    inner = `
+      <div class="result-lead fade">
+        <h2>あなたの「気になる」を整理しました</h2>
+        <p>${flags.length}つのテーマが見つかりました。<br>近いものから、どうぞ。</p>`;
+    for(const f of flags){
+      const r = RESULTS[f];
+      inner += `
+        <div class="theme ${r.tool?"tool":""}">
+          <h3>${r.title}</h3>
+          <p>${r.desc}</p>
+          <a href="${r.link}" target="_blank" rel="noopener">${r.label} →</a>
+        </div>`;
+    }
+    inner += "</div>";
+  }
+  inner += `
+    <div class="sub-links">
+      じっくり相談したい方は
+      <a href="${LINKS.contact}" target="_blank" rel="noopener">お問い合わせ</a>
+      からどうぞ
+    </div>
+    <button class="retry" onclick="showStart()">もう一度やってみる</button>`;
+  card.innerHTML = inner;
+}
+
+showStart();
+</script>
+</body>
+</html>
